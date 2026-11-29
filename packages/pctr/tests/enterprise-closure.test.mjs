@@ -71,3 +71,23 @@ test('bounds traversal and reports truncation', () => {
   const result = analyzeEnterpriseConsequenceClosure(model, { maxDepth: 1 });
   assert.ok(result.gaps.some((g) => g.code === 'TRAVERSAL_LIMIT_REACHED'));
 });
+
+
+test('does not accept a verified edge label without a verified evidence record', () => {
+  const model = structuredClone(base);
+  model.evidence = model.evidence.filter((e) => e.id !== 'ev:path');
+  const result = analyzeEnterpriseConsequenceClosure(model);
+  const path = result.paths.find((p) => p.consequenceId === 'outcome:customer-data-loss');
+  assert.equal(path.evidenceStatus, 'declared_or_inferred');
+  assert.equal(result.status, 'OPEN');
+  assert.ok(result.gaps.some((g) => g.code === 'CAUSAL_PATHS_NOT_VERIFIED'));
+});
+
+test('keeps closure open when explicit outcomes do not reconcile with PCTR inferred consequences', () => {
+  const model = structuredClone(base);
+  model.consequences[0].class = 'MESSAGE_SENT';
+  const result = analyzeEnterpriseConsequenceClosure(model);
+  assert.equal(result.inferenceReconciliation.status, 'OPEN');
+  assert.ok(result.gaps.some((g) => g.code === 'INFERRED_CONSEQUENCES_NOT_RECONCILED'));
+  assert.equal(result.status, 'OPEN');
+});
