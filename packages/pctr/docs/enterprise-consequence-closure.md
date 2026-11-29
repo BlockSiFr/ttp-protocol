@@ -7,9 +7,10 @@ This increment extends the existing PCTR Consequence Space Calculus. It does not
 - Typed enterprise entities alongside PCTR principals, agents, tools and actions.
 - Explicit causal relationships across identities, applications, services, data assets, network boundaries, infrastructure, physical assets, business processes and external parties.
 - Bounded causal-path traversal from actions to explicit consequence/outcome nodes.
-- Separate provenance states for inferred, declared, observed, tested and verified relationships.
+- Separate provenance states for inferred, declared, observed, tested and verified relationships. A `verified` edge label is insufficient by itself: the referenced evidence record must also exist and be `verified`.
 - Control-to-consequence links with verification evidence.
 - Coverage gaps for missing domains, unresolved endpoints, unmapped actions, unverified paths and traversal limits.
+- Reconciliation between PCTR's inferred action consequence/severity and at least one explicit enterprise outcome on a causal path.
 - An intentionally conservative closure status: `EVIDENCE_BOUNDED_CLOSED` means the supplied model passed its declared checks. It does not prove that the real enterprise is complete or free of unknown consequences.
 
 ## Example
@@ -49,7 +50,9 @@ Only these edge kinds are traversed as causal/reachability edges:
 
 A generic `depends_on`, `owns`, `connected_to` or `administers` relationship is not automatically treated as causation. Add a specific causal edge only when the model and evidence support it.
 
-Controls connect to a consequence/outcome with `prevents`, `mitigates`, `constrains` or `detects`. A control counts as verified only when both the control node and its referenced evidence are marked `verified`.
+Controls connect to a consequence/outcome with `prevents`, `mitigates`, `constrains` or `detects`. A control counts as verified only when both the control node and its referenced evidence are marked `verified`. Causal paths follow the same evidence rule: every traversed edge must reference an existing `verified` evidence record, and its edge status must also be `verified`.
+
+An action's PCTR-inferred consequence is not treated as proof of an enterprise outcome. Closure remains `OPEN` until an explicit causal path reaches an outcome whose consequence class matches the inferred class and whose severity is not lower than the inferred severity.
 
 ## Current boundary
 
