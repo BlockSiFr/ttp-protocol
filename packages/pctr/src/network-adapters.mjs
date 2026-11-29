@@ -140,8 +140,10 @@ export function normalizePaloAltoSecurityExport(snapshot, { sourceId = 'paloalto
       destination: valueText(rule.destination),
       protocol: valueText(rule.protocol, 'application-default'),
       service: valueText(rule.service, 'any'),
+      from: valueText(rule.from, 'any'),
+      to: valueText(rule.to, 'any'),
       zones: { from: arr(rule.from), to: arr(rule.to) },
-      application: arr(rule.application),
+      application: valueText(rule.application, 'any'),
       disabled: rule.disabled === true || rule.disabled === 'yes'
     });
   }
