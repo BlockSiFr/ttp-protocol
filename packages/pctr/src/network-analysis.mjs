@@ -42,7 +42,7 @@ function addressFieldMatches(candidate, configured, snapshot) {
   }
   return { match: false, unresolved };
 }
-function portMatches(candidate, configured, snapshot) {
+function portMatches(candidate, configured, snapshot, protocol) {
   const port = Number(candidate); if (!Number.isInteger(port) || port < 0 || port > 65535) return { match: false, unresolved: true };
   const entries = split(configured); if (!entries.length || entries.some(any)) return { match: true, unresolved: false };
   const groups = snapshot.serviceGroups ?? {}, objects = snapshot.serviceObjects ?? {}, expanded = [];
@@ -56,7 +56,7 @@ function portMatches(candidate, configured, snapshot) {
   for (const entry of expanded) {
     const match = entry.match(/^(?:tcp|udp)[-/:](\d+)(?:-(\d+))?$/i) ?? entry.match(/^(\d+)(?:-(\d+))?$/);
     if (!match) { unresolved = true; continue; }
-    const low = Number(match[1]), high = Number(match[2] ?? match[1]); if (port >= low && port <= high) return { match: true, unresolved: false };
+    const serviceProtocol = match.length === 4 ? norm(match[1]) : null;\n    const low = Number(match.length === 4 ? match[2] : match[1]), high = Number(match.length === 4 ? (match[3] ?? match[2]) : (match[2] ?? match[1]));\n    if ((!serviceProtocol || serviceProtocol === norm(protocol)) && port >= low && port <= high) return { match: true, unresolved: false };
   }
   return { match: false, unresolved };
 }
@@ -79,7 +79,7 @@ export function evaluateNetworkPolicy(snapshot, flow) {
     if (!['allow', 'permit', 'accept', 'deny', 'drop', 'reject'].includes(action)) return { decision: 'INDETERMINATE', reason: 'UNSUPPORTED_RULE_ACTION', matchedRule: rule.name ?? null };
     const src = addressFieldMatches(flow.source, rule.source ?? 'any', snapshot);
     const dst = addressFieldMatches(flow.destination, rule.destination ?? 'any', snapshot);
-    const service = portMatches(flow.destinationPort, rule.service ?? 'any', snapshot);
+    const service = portMatches(flow.destinationPort, rule.service ?? 'any', snapshot, flow.protocol);
     const protocol = valuesMatch(flow.protocol, rule.protocol ?? 'any');
     const app = valuesMatch(flow.application ?? '', rule.application ?? 'any');
     const from = valuesMatch(flow.fromZone ?? '', rule.from ?? 'any');
