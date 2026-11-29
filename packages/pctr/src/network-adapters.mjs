@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 
 const arr = (v) => Array.isArray(v) ? v : [];
 const str = (v, fallback = '') => typeof v === 'string' && v.trim() ? v.trim() : fallback;
+const valueText = (v, fallback = 'unknown') => Array.isArray(v) ? (v.length ? v.map(String).join(',') : fallback) : str(v, fallback);
 const slug = (v) => String(v).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'unnamed';
 const stable = (v) => {
   if (Array.isArray(v)) return v.map(stable);
@@ -72,7 +73,7 @@ function addRule(model, { id, name, action, source, destination, protocol, servi
       description: `Rule ${str(name, id)} permits network reachability from ${source} to ${destination}.`
     });
     model.relationships.push(
-      { from: model.metadata.device ? `network-device:${slug(model.metadata.device)}` : '', to: actionId, kind: 'executes_on', evidenceId, evidenceStatus: 'observed' },
+      { from: actionId, to: model.metadata.device ? `network-device:${slug(model.metadata.device)}` : '', kind: 'executes_on', evidenceId, evidenceStatus: 'observed' },
       { from: actionId, to: outcomeId, kind: 'causes', evidenceId, evidenceStatus: 'observed' }
     );
   } else if (isDeny && isActive) {
@@ -105,10 +106,10 @@ export function normalizeCiscoAclExport(snapshot, { sourceId = 'cisco-config-exp
         id: entry.id ?? `${acl.name ?? 'acl'}-${entry.line ?? index + 1}`,
         name: entry.name ?? acl.name,
         action: entry.action,
-        source: str(entry.source, 'unknown'),
-        destination: str(entry.destination, 'unknown'),
-        protocol: str(entry.protocol, 'ip'),
-        service: str(entry.service, 'any'),
+        source: valueText(entry.source),
+        destination: valueText(entry.destination),
+        protocol: valueText(entry.protocol, 'ip'),
+        service: valueText(entry.service, 'any'),
         line: entry.line,
         disabled: entry.disabled
       });
@@ -133,10 +134,10 @@ export function normalizePaloAltoSecurityExport(snapshot, { sourceId = 'paloalto
       id: rule.uuid ?? rule.name ?? `rule-${index + 1}`,
       name: rule.name,
       action: rule.action,
-      source: str(rule.source, 'unknown'),
-      destination: str(rule.destination, 'unknown'),
-      protocol: str(rule.protocol, 'application-default'),
-      service: str(rule.service, 'any'),
+      source: valueText(rule.source),
+      destination: valueText(rule.destination),
+      protocol: valueText(rule.protocol, 'application-default'),
+      service: valueText(rule.service, 'any'),
       zones: { from: arr(rule.from), to: arr(rule.to) },
       application: arr(rule.application),
       disabled: rule.disabled === true || rule.disabled === 'yes'
