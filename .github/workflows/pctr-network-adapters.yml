@@ -1,0 +1,27 @@
+name: PCTR network adapter tests
+
+on:
+  pull_request:
+    paths:
+      - 'packages/pctr/**'
+      - '.github/workflows/pctr-network-adapters.yml'
+  push:
+    branches:
+      - 'feat/enterprise-consequence-closure'
+    paths:
+      - 'packages/pctr/**'
+      - '.github/workflows/pctr-network-adapters.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  pctr-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run PCTR test suite
+        run: npm run test:pctr
