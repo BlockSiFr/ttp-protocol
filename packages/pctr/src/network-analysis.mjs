@@ -109,6 +109,11 @@ export function recordNetworkProbe(model, probe) {
   const evidenceId = 'evidence:network-probe:' + String(probe.probeId).replace(/[^a-zA-Z0-9._-]/g, '-');
   if (model.evidence.some((item) => item.id === evidenceId)) throw new Error('Duplicate probe evidence: ' + evidenceId);
   model.evidence.push({ id: evidenceId, status: 'tested', source: probe.source ?? 'cfav-network-probe', sourceType: 'network_probe', capturedAt: probe.observedAt, statement: 'Probe ' + probe.probeId + ' observed result: ' + probe.result + '.', probeId: probe.probeId, flow: probe.flow ?? null, target: probe.target ?? null, result: probe.result, rawEvidenceDigest: probe.rawEvidenceDigest ?? null });
-  model.metadata = { ...(model.metadata ?? {}), probes: [...asArray(model.metadata?.probes), { probeId: probe.probeId, evidenceId, result: probe.result }] };
-  return { model, evidenceId, evidenceStatus: 'tested' };
+  const matchedAction = probe.matchedRuleId ? asArray(model.actions).find((action) => action.networkRuleId === probe.matchedRuleId) : null;
+  if (matchedAction && probe.result === 'reachable') {
+    const existing = asArray(model.relationships).find((edge) => edge.from === matchedAction.id && edge.kind === 'causes');
+    if (existing) model.relationships.push({ from: existing.from, to: existing.to, kind: existing.kind, evidenceId, evidenceStatus: 'tested' });
+  }
+  model.metadata = { ...(model.metadata ?? {}), probes: [...asArray(model.metadata?.probes), { probeId: probe.probeId, evidenceId, result: probe.result, matchedRuleId: probe.matchedRuleId ?? null }] };
+  return { model, evidenceId, evidenceStatus: 'tested', matchedActionId: matchedAction?.id ?? null };
 }
