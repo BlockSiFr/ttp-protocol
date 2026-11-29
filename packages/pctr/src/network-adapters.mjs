@@ -64,7 +64,7 @@ function addRule(model, { id, name, action, source, destination, protocol, servi
       id: actionId, domain: 'network', source: model.metadata.sourceId,
       consequence: 'ACCESS_GRANTED',
       severity: source === 'any' || destination === 'any' || service === 'any' ? 'CRITICAL' : 'HIGH',
-      networkRuleId: ruleId, source, destination, protocol, service, zones, application
+      networkRuleId: ruleId, source, destination, protocol, service, zones, from, to, application
     });
     model.consequences.push({
       id: outcomeId, type: 'outcome', class: 'ACCESS_GRANTED',
