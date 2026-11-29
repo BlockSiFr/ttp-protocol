@@ -73,6 +73,8 @@ function addRule(model, { id, name, action, source, destination, protocol, servi
       description: `Rule ${str(name, id)} permits network reachability from ${source} to ${destination}.`
     });
     model.relationships.push(
+      { from: actionId, to: ruleId, kind: 'executes_on', evidenceId, evidenceStatus: 'observed' },
+      { from: ruleId, to: outcomeId, kind: 'causes', evidenceId, evidenceStatus: 'observed' },
       { from: actionId, to: model.metadata.device ? `network-device:${slug(model.metadata.device)}` : '', kind: 'executes_on', evidenceId, evidenceStatus: 'observed' },
       { from: actionId, to: outcomeId, kind: 'causes', evidenceId, evidenceStatus: 'observed' }
     );
