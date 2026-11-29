@@ -637,3 +637,11 @@ fails open.
   authentication before it leaves the machine.
 
 Apache-2.0.
+
+## Enterprise network consequence analysis
+
+PCTR can normalize read-only Cisco ACL and Palo Alto security-rule exports into the existing Enterprise Consequence Graph. The bounded static evaluator applies supported rule ordering and address/service matching; unsupported vendor semantics return `INDETERMINATE`. CFAV probe results can be appended as `tested` evidence and correlated to normalized policy rules. These capabilities do not yet collect from live firewalls or modify policy.
+
+- [Cisco and Palo Alto adapter contracts](docs/network-adapters.md)
+- [Network policy evaluation and CFAV evidence semantics](docs/network-policy-evaluation.md)
+- [Enterprise consequence closure](docs/enterprise-consequence-closure.md)
