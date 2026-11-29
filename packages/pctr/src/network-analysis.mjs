@@ -65,11 +65,11 @@ function portMatches(candidate, configured, snapshot, protocol) {
 function valuesMatch(candidate, configured) { const entries = split(configured); return !entries.length || entries.some((x) => any(x) || norm(x) === norm(candidate)); }
 function protocolMatches(candidate, configured) { const entries = split(configured); return !entries.length || entries.some((x) => any(x) || norm(x) === 'ip' || norm(x) === norm(candidate)); }
 function collectRules(snapshot) {
-  if (Array.isArray(snapshot.rules)) return snapshot.rules.map((rule, index) => ({ ...rule, __index: index, __source: 'paloalto' }));
+  if (Array.isArray(snapshot.rules)) return snapshot.rules.map((rule, index) => ({ ...rule, __id: rule.uuid ?? rule.name ?? ('rule-' + (index + 1)), __index: index, __source: 'paloalto' }));
   const rules = [];
   for (const acl of asArray(snapshot.acls)) {
     const entries = asArray(acl.entries).map((entry, index) => ({
-      ...entry, name: entry.name ?? acl.name, __aclName: acl.name,
+      ...entry, name: entry.name ?? acl.name, __id: entry.id ?? ((acl.name ?? 'acl') + '-' + (entry.line ?? index + 1)), __aclName: acl.name,
       __index: index, __line: Number(entry.line ?? index + 1), __source: 'cisco'
     })).sort((a, b) => a.__line - b.__line);
     rules.push(...entries);
@@ -98,7 +98,7 @@ export function evaluateNetworkPolicy(snapshot, flow) {
     const to = valuesMatch(flow.toZone ?? '', rule.to ?? 'any');
     if ([src, dst, service].some((x) => x.unresolved)) return { decision: 'INDETERMINATE', reason: 'UNRESOLVED_ADDRESS_OR_SERVICE_REFERENCE', matchedRule: rule.name ?? null };
     if (!(src.match && dst.match && service.match && protocol && app && from && to)) continue;
-    return { decision: ['allow', 'permit', 'accept'].includes(action) ? 'ALLOW' : 'DENY', reason: 'FIRST_MATCHING_RULE', matchedRule: rule.name ?? rule.id ?? ('rule-' + (rule.__index + 1)), ruleIndex: rule.__index, ruleLine: rule.__line ?? null, policySource: rule.__source, flow: { ...flow }, limitations: ['Static evaluation of the supplied normalized policy snapshot only.', 'Does not prove route availability, live session establishment, endpoint state, or application-layer success.', 'Does not resolve NAT, dynamic objects, identity/user matching, schedules, threat profiles, or vendor-specific implicit behavior.'] };
+    return { decision: ['allow', 'permit', 'accept'].includes(action) ? 'ALLOW' : 'DENY', reason: 'FIRST_MATCHING_RULE', matchedRule: rule.name ?? rule.id ?? ('rule-' + (rule.__index + 1)), ruleIndex: rule.__index, ruleLine: rule.__line ?? null, policySource: rule.__source, matchedRuleId: 'network-rule:' + rule.__source + ':' + String(snapshot.device ?? snapshot.hostname ?? (rule.__source === 'cisco' ? 'cisco-device' : 'paloalto-device')).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + ':' + String(rule.__id).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), flow: { ...flow }, limitations: ['Static evaluation of the supplied normalized policy snapshot only.', 'Does not prove route availability, live session establishment, endpoint state, or application-layer success.', 'Does not resolve NAT, dynamic objects, identity/user matching, schedules, threat profiles, or vendor-specific implicit behavior.'] };
   }
   return { decision: 'DENY', reason: snapshot.defaultAction ? 'EXPLICIT_DEFAULT_ACTION' : 'IMPLICIT_DEFAULT_DENY', matchedRule: null, flow: { ...flow }, limitations: ['Static policy evaluation only; live reachability requires CFAV probing.'] };
 }
