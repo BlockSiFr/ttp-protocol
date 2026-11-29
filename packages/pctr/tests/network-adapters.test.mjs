@@ -55,3 +55,42 @@ test('rejects non-object vendor snapshots', () => {
   assert.throws(() => normalizeCiscoAclExport(null), /must be an object/);
   assert.throws(() => normalizePaloAltoSecurityExport('raw xml'), /must be an object/);
 });
+
+
+test('network grant actions reconcile with the existing PCTR consequence classifier', () => {
+  const model = normalizeCiscoAclExport({
+    device: 'edge-fw-02',
+    acls: [{ name: 'APP-TO-DB', entries: [
+      { line: 5, action: 'permit', protocol: 'tcp', source: 'app-net', destination: 'db-net', service: '5432' }
+    ] }]
+  });
+  const result = analyzeEnterpriseConsequenceClosure(model);
+  assert.equal(result.inferenceReconciliation.status, 'RECONCILED');
+  assert.equal(result.paths[0].consequenceClass, 'ACCESS_GRANTED');
+  assert.equal(result.paths[0].evidenceStatus, 'partially_supported');
+  assert.ok(result.gaps.some((g) => g.code === 'CAUSAL_PATHS_NOT_VERIFIED'));
+});
+
+test('keeps identical vendor rule names distinct across different devices', () => {
+  const a = normalizeCiscoAclExport({
+    device: 'edge-a', acls: [{ name: 'ALLOW-HTTPS', entries: [{ line: 10, action: 'permit', source: 'web', destination: 'app', service: '443' }] }]
+  });
+  const b = normalizeCiscoAclExport({
+    device: 'edge-b', acls: [{ name: 'ALLOW-HTTPS', entries: [{ line: 10, action: 'permit', source: 'web', destination: 'app', service: '443' }] }]
+  });
+  assert.notEqual(a.actions[0].id, b.actions[0].id);
+  assert.notEqual(a.consequences[0].id, b.consequences[0].id);
+  assert.notEqual(a.entities[1]?.id, b.entities[1]?.id);
+});
+
+test('treats string true as disabled and preserves wildcard arrays for severity', () => {
+  const model = normalizePaloAltoSecurityExport({
+    device: 'pa-edge',
+    rules: [
+      { name: 'disabled', action: 'allow', source: 'any', destination: 'any', disabled: 'true' },
+      { name: 'wildcard', action: 'allow', source: ['any'], destination: ['db-net'], service: ['tcp-443'] }
+    ]
+  });
+  assert.equal(model.actions.length, 1);
+  assert.equal(model.actions[0].severity, 'CRITICAL');
+});
