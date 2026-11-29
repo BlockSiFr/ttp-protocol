@@ -54,7 +54,7 @@ function portMatches(candidate, configured, snapshot, protocol) {
   };
   entries.forEach((x) => visit(x)); let unresolved = false;
   for (const entry of expanded) {
-    const match = entry.match(/^(?:tcp|udp)[-/:](\d+)(?:-(\d+))?$/i) ?? entry.match(/^(\d+)(?:-(\d+))?$/);
+    const match = entry.match(/^(tcp|udp)[-/:](\d+)(?:-(\d+))?$/i) ?? entry.match(/^(\d+)(?:-(\d+))?$/);
     if (!match) { unresolved = true; continue; }
     const serviceProtocol = match.length === 4 ? norm(match[1]) : null;\n    const low = Number(match.length === 4 ? match[2] : match[1]), high = Number(match.length === 4 ? (match[3] ?? match[2]) : (match[2] ?? match[1]));\n    if ((!serviceProtocol || serviceProtocol === norm(protocol)) && port >= low && port <= high) return { match: true, unresolved: false };
   }
@@ -64,8 +64,14 @@ function valuesMatch(candidate, configured) { const entries = split(configured);
 function collectRules(snapshot) {
   if (Array.isArray(snapshot.rules)) return snapshot.rules.map((rule, index) => ({ ...rule, __index: index, __source: 'paloalto' }));
   const rules = [];
-  for (const acl of asArray(snapshot.acls)) for (const [index, entry] of asArray(acl.entries).entries()) rules.push({ ...entry, name: entry.name ?? acl.name, __index: index, __line: Number(entry.line ?? index + 1), __source: 'cisco' });
-  return rules.sort((a, b) => (a.__line ?? a.__index) - (b.__line ?? b.__index));
+  for (const acl of asArray(snapshot.acls)) {
+    const entries = asArray(acl.entries).map((entry, index) => ({
+      ...entry, name: entry.name ?? acl.name, __aclName: acl.name,
+      __index: index, __line: Number(entry.line ?? index + 1), __source: 'cisco'
+    })).sort((a, b) => a.__line - b.__line);
+    rules.push(...entries);
+  }
+  return rules;
 }
 /** Static ordered policy evaluation. INDETERMINATE is returned for unsupported constructs. */
 export function evaluateNetworkPolicy(snapshot, flow) {
