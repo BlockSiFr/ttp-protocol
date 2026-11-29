@@ -102,6 +102,14 @@ export function buildEnterpriseConsequenceGraph(model = {}) {
 }
 
 function causalPaths(graph, startId, { maxDepth = 12, maxPaths = 500 } = {}) {
+  const evidenceById = evidenceIndex(graph);
+  const edgeEvidenceStatus = (edge) => {
+    const evidence = edge.evidenceId ? evidenceById.get(edge.evidenceId) : null;
+    if (edge.evidenceStatus === 'verified' && evidence?.status === 'verified') return 'verified';
+    if (evidence?.status === 'tested' || evidence?.status === 'observed' ||
+        edge.evidenceStatus === 'tested' || edge.evidenceStatus === 'observed') return 'partially_supported';
+    return 'declared_or_inferred';
+  };
   const adjacency = new Map();
   for (const edge of graph.edges) {
     if (!CAUSAL_EDGE_KINDS.has(edge.kind) || edge.provenance === 'pctr-action-classifier') continue;
@@ -119,8 +127,8 @@ function causalPaths(graph, startId, { maxDepth = 12, maxPaths = 500 } = {}) {
         nodes: nodePath,
         edges: edgePath,
         consequence: node,
-        evidenceStatus: edgePath.every((e) => e.evidenceStatus === 'verified') ? 'verified'
-          : edgePath.some((e) => e.evidenceStatus === 'observed' || e.evidenceStatus === 'tested') ? 'partially_supported'
+        evidenceStatus: edgePath.every((e) => edgeEvidenceStatus(e) === 'verified') ? 'verified'
+          : edgePath.some((e) => edgeEvidenceStatus(e) === 'partially_supported') ? 'partially_supported'
           : 'declared_or_inferred'
       });
       return;
@@ -199,6 +207,18 @@ export function analyzeEnterpriseConsequenceClosure(modelOrGraph, options = {}) 
   const missingDomains = domainCoverage(graph).filter((d) => !d.represented).map((d) => d.domain);
   const unresolvedCount = graph.invalidRelationships.length;
   const unverifiedPaths = pathResults.filter((p) => p.evidenceStatus !== 'verified').length;
+  const unreconciledInferences = actions.flatMap((action) => {
+    if (!action.consequence || action.consequence === 'NONE') return [];
+    const explicitPaths = pathResults.filter((path) => path.actionId === action.id);
+    const reconciled = explicitPaths.some((path) =>
+      path.consequenceClass === action.consequence &&
+      severityRank(path.severity) >= severityRank(action.severity)
+    );
+    return reconciled ? [] : [{ actionId: action.id, inferredConsequence: action.consequence,
+      inferredSeverity: action.severity, explicitConsequences: explicitPaths.map((path) => ({
+        consequenceClass: path.consequenceClass, severity: path.severity
+      })) }];
+  });
   const unmitigatedPaths = pathResults.filter((p) => !p.controls.some((c) => c.verified)).length;
 
   const gaps = [];
@@ -209,6 +229,7 @@ export function analyzeEnterpriseConsequenceClosure(modelOrGraph, options = {}) 
   if (actionWithoutPath.length) gaps.push({ code: 'ACTIONS_WITHOUT_CAUSAL_PATH', severity: 'MEDIUM', actions: actionWithoutPath });
   if (uncoveredConsequences.length) gaps.push({ code: 'UNREACHED_CONSEQUENCE_NODES', severity: 'MEDIUM', consequences: uncoveredConsequences });
   if (unverifiedPaths) gaps.push({ code: 'CAUSAL_PATHS_NOT_VERIFIED', severity: 'HIGH', count: unverifiedPaths });
+  if (unreconciledInferences.length) gaps.push({ code: 'INFERRED_CONSEQUENCES_NOT_RECONCILED', severity: 'HIGH', actions: unreconciledInferences });
   if (unmitigatedPaths) gaps.push({ code: 'PATHS_WITHOUT_VERIFIED_CONTROL', severity: 'HIGH', count: unmitigatedPaths });
   if (traversalTruncated) gaps.push({ code: 'TRAVERSAL_LIMIT_REACHED', severity: 'HIGH' });
 
@@ -230,6 +251,7 @@ export function analyzeEnterpriseConsequenceClosure(modelOrGraph, options = {}) 
       unresolvedRelationships: unresolvedCount
     },
     paths: pathResults,
+    inferenceReconciliation: { status: unreconciledInferences.length ? 'OPEN' : 'RECONCILED', gaps: unreconciledInferences },
     gaps,
     limitations: [
       'A closed result means the declared and evidenced model passed these checks; it is not proof that the real enterprise has no unknown assets or consequences.',
