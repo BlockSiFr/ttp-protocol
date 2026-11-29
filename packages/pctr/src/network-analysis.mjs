@@ -63,6 +63,7 @@ function portMatches(candidate, configured, snapshot, protocol) {
   return { match: false, unresolved };
 }
 function valuesMatch(candidate, configured) { const entries = split(configured); return !entries.length || entries.some((x) => any(x) || norm(x) === norm(candidate)); }
+function protocolMatches(candidate, configured) { const entries = split(configured); return !entries.length || entries.some((x) => any(x) || norm(x) === 'ip' || norm(x) === norm(candidate)); }
 function collectRules(snapshot) {
   if (Array.isArray(snapshot.rules)) return snapshot.rules.map((rule, index) => ({ ...rule, __index: index, __source: 'paloalto' }));
   const rules = [];
@@ -78,6 +79,7 @@ function collectRules(snapshot) {
 /** Static ordered policy evaluation. INDETERMINATE is returned for unsupported constructs. */
 export function evaluateNetworkPolicy(snapshot, flow) {
   if (!snapshot || typeof snapshot !== 'object' || !flow || typeof flow !== 'object') throw new TypeError('snapshot and flow must be objects');
+  if (!flow.source || !flow.destination || !flow.protocol || flow.destinationPort === undefined) return { decision: 'INDETERMINATE', reason: 'FLOW_REQUIRES_SOURCE_DESTINATION_PROTOCOL_AND_DESTINATION_PORT', matchedRule: null };
   if (Array.isArray(snapshot.acls) && snapshot.acls.length > 1 && !flow.aclName) return { decision: 'INDETERMINATE', reason: 'MULTIPLE_ACLS_REQUIRE_INTERFACE_DIRECTION_BINDING', matchedRule: null };
   const rules = collectRules(snapshot).filter((rule) => !rule.__aclName || !flow.aclName || rule.__aclName === flow.aclName);
   if (!rules.length) return { decision: 'INDETERMINATE', reason: 'NO_RULES_IN_SNAPSHOT', matchedRule: null };
@@ -85,11 +87,12 @@ export function evaluateNetworkPolicy(snapshot, flow) {
   for (const rule of rules) {
     if (rule.disabled === true || rule.disabled === 'true' || rule.disabled === 'yes') continue;
     const action = norm(rule.action);
+    if (norm(rule.protocol) === 'application-default' || rule.sourceUser || rule.schedule || rule.negateSource || rule.negateDestination) return { decision: 'INDETERMINATE', reason: 'UNSUPPORTED_VENDOR_POLICY_CONDITION', matchedRule: rule.name ?? null };
     if (!['allow', 'permit', 'accept', 'deny', 'drop', 'reject'].includes(action)) return { decision: 'INDETERMINATE', reason: 'UNSUPPORTED_RULE_ACTION', matchedRule: rule.name ?? null };
     const src = addressFieldMatches(flow.source, rule.source ?? 'any', snapshot);
     const dst = addressFieldMatches(flow.destination, rule.destination ?? 'any', snapshot);
     const service = portMatches(flow.destinationPort, rule.service ?? 'any', snapshot, flow.protocol);
-    const protocol = valuesMatch(flow.protocol, rule.protocol ?? 'any');
+    const protocol = protocolMatches(flow.protocol, rule.protocol ?? 'any');
     const app = valuesMatch(flow.application ?? '', rule.application ?? 'any');
     const from = valuesMatch(flow.fromZone ?? '', rule.from ?? 'any');
     const to = valuesMatch(flow.toZone ?? '', rule.to ?? 'any');
