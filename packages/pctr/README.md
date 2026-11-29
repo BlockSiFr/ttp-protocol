@@ -645,3 +645,5 @@ PCTR can normalize read-only Cisco ACL and Palo Alto security-rule exports into 
 - [Cisco and Palo Alto adapter contracts](docs/network-adapters.md)
 - [Network policy evaluation and CFAV evidence semantics](docs/network-policy-evaluation.md)
 - [Enterprise consequence closure](docs/enterprise-consequence-closure.md)
+
+- [Multi-boundary network path composition](docs/network-path-composition.md)
