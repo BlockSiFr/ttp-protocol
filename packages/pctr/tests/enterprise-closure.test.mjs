@@ -62,7 +62,12 @@ test('reports unresolved relationship endpoints rather than silently dropping th
 
 test('bounds traversal and reports truncation', () => {
   const model = structuredClone(base);
-  model.relationships.push({ from: 'api:edge', to: 'id:vendor', kind: 'calls' });
+  model.entities.push({ id: 'service:middle', type: 'service', domain: 'operations' });
+  model.relationships = model.relationships.filter((e) => e.kind !== 'causes');
+  model.relationships.push(
+    { from: 'customers.delete', to: 'service:middle', kind: 'modifies', evidenceId: 'ev:path', evidenceStatus: 'verified' },
+    { from: 'service:middle', to: 'outcome:customer-data-loss', kind: 'causes', evidenceId: 'ev:path', evidenceStatus: 'verified' }
+  );
   const result = analyzeEnterpriseConsequenceClosure(model, { maxDepth: 1 });
   assert.ok(result.gaps.some((g) => g.code === 'TRAVERSAL_LIMIT_REACHED'));
 });
