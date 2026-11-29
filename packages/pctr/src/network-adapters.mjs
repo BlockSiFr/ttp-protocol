@@ -44,7 +44,7 @@ function baseModel(vendor, device, sourceId, snapshot, capturedAt) {
 
 function addRule(model, { id, name, action, source, destination, protocol, service, zones, application, disabled, line }) {
   const ruleId = `network-rule:${model.metadata.vendor}:${slug(id || name)}`;
-  const actionId = `network.acl.allow.${slug(id || name)}`;
+  const actionId = `network.acl.allow.${model.metadata.vendor}.${slug(id || name)}`;
   const evidenceId = model.metadata.evidenceId;
   const normalizedAction = String(action).toLowerCase();
   const isAllow = ['allow', 'permit', 'accept'].includes(normalizedAction);
@@ -59,7 +59,7 @@ function addRule(model, { id, name, action, source, destination, protocol, servi
   });
 
   if (isAllow && isActive) {
-    const outcomeId = `outcome:network-access:${slug(id || name)}`;
+    const outcomeId = `outcome:network-access:${model.metadata.vendor}:${slug(id || name)}`;
     model.actions.push({
       id: actionId, domain: 'network', source: model.metadata.sourceId,
       consequence: 'ACCESS_GRANTED',
