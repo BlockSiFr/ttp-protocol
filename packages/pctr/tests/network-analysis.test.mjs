@@ -15,6 +15,7 @@ test('Cisco ACL evaluation respects ordered first-match semantics and CIDR range
   });
   assert.equal(result.decision, 'DENY');
   assert.equal(result.matchedRule, 'inside');
+  assert.equal(result.matchedRuleId, 'network-rule:cisco:edge-fw:inside-10');
   assert.equal(result.ruleLine, 10);
 });
 
