@@ -194,7 +194,7 @@ export function analyzeEnterpriseConsequenceClosure(modelOrGraph, options = {}) 
 
   const consequenceNodes = [...graph.nodes.values()].filter((n) => CONSEQUENCE_NODE_TYPES.has(n.type));
   const uncoveredConsequences = consequenceNodes.filter((n) =>
-    !pathResults.some((p) => p.consequenceId === n.id)
+    !n.inferred && !pathResults.some((p) => p.consequenceId === n.id)
   ).map((n) => n.id);
   const missingDomains = domainCoverage(graph).filter((d) => !d.represented).map((d) => d.domain);
   const unresolvedCount = graph.invalidRelationships.length;
