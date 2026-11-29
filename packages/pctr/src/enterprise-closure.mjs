@@ -104,7 +104,7 @@ export function buildEnterpriseConsequenceGraph(model = {}) {
 function causalPaths(graph, startId, { maxDepth = 12, maxPaths = 500 } = {}) {
   const adjacency = new Map();
   for (const edge of graph.edges) {
-    if (!CAUSAL_EDGE_KINDS.has(edge.kind)) continue;
+    if (!CAUSAL_EDGE_KINDS.has(edge.kind) || edge.provenance === 'pctr-action-classifier') continue;
     const list = adjacency.get(edge.from) ?? [];
     list.push(edge);
     adjacency.set(edge.from, list);
