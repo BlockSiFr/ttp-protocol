@@ -56,7 +56,9 @@ function portMatches(candidate, configured, snapshot, protocol) {
   for (const entry of expanded) {
     const match = entry.match(/^(tcp|udp)[-/:](\d+)(?:-(\d+))?$/i) ?? entry.match(/^(\d+)(?:-(\d+))?$/);
     if (!match) { unresolved = true; continue; }
-    const serviceProtocol = match.length === 4 ? norm(match[1]) : null;\n    const low = Number(match.length === 4 ? match[2] : match[1]), high = Number(match.length === 4 ? (match[3] ?? match[2]) : (match[2] ?? match[1]));\n    if ((!serviceProtocol || serviceProtocol === norm(protocol)) && port >= low && port <= high) return { match: true, unresolved: false };
+    const serviceProtocol = match.length === 4 ? norm(match[1]) : null;
+    const low = Number(match.length === 4 ? match[2] : match[1]), high = Number(match.length === 4 ? (match[3] ?? match[2]) : (match[2] ?? match[1]));
+    if ((!serviceProtocol || serviceProtocol === norm(protocol)) && port >= low && port <= high) return { match: true, unresolved: false };
   }
   return { match: false, unresolved };
 }
@@ -76,7 +78,8 @@ function collectRules(snapshot) {
 /** Static ordered policy evaluation. INDETERMINATE is returned for unsupported constructs. */
 export function evaluateNetworkPolicy(snapshot, flow) {
   if (!snapshot || typeof snapshot !== 'object' || !flow || typeof flow !== 'object') throw new TypeError('snapshot and flow must be objects');
-  const rules = collectRules(snapshot);
+  if (Array.isArray(snapshot.acls) && snapshot.acls.length > 1 && !flow.aclName) return { decision: 'INDETERMINATE', reason: 'MULTIPLE_ACLS_REQUIRE_INTERFACE_DIRECTION_BINDING', matchedRule: null };
+  const rules = collectRules(snapshot).filter((rule) => !rule.__aclName || !flow.aclName || rule.__aclName === flow.aclName);
   if (!rules.length) return { decision: 'INDETERMINATE', reason: 'NO_RULES_IN_SNAPSHOT', matchedRule: null };
   if (asArray(snapshot.natRules).length || asArray(snapshot.nat).length) return { decision: 'INDETERMINATE', reason: 'NAT_PRESENT_REQUIRES_TRANSLATION_ANALYSIS', matchedRule: null };
   for (const rule of rules) {
