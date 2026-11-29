@@ -144,7 +144,7 @@ export function normalizePaloAltoSecurityExport(snapshot, { sourceId = 'paloalto
       to: valueText(rule.to, 'any'),
       zones: { from: arr(rule.from), to: arr(rule.to) },
       application: valueText(rule.application, 'any'),
-      disabled: rule.disabled === true || rule.disabled === 'yes'
+      disabled: rule.disabled === true || rule.disabled === 'yes' || rule.disabled === 'true'
     });
   }
   return finalize(model);
