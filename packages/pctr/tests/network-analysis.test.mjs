@@ -72,3 +72,35 @@ test('CFAV probe intake records tested evidence and refuses verified promotion',
     probeId: 'cfav-001', observedAt: '2026-11-29T12:00:00Z', result: 'reachable', status: 'verified'
   }), /Duplicate probe evidence/);
 });
+
+
+test('Cisco ACL evaluation requires explicit ACL selection when multiple ACLs exist', () => {
+  const snapshot = { acls: [
+    { name: 'OUTSIDE', entries: [{ line: 10, action: 'permit', source: 'any', destination: 'any', service: 'any' }] },
+    { name: 'INSIDE', entries: [{ line: 5, action: 'deny', source: 'any', destination: 'any', service: 'any' }] }
+  ] };
+  const flow = { source: '10.0.0.1', destination: '10.0.0.2', protocol: 'tcp', destinationPort: 443 };
+  assert.equal(evaluateNetworkPolicy(snapshot, flow).decision, 'INDETERMINATE');
+  assert.equal(evaluateNetworkPolicy(snapshot, { ...flow, aclName: 'INSIDE' }).decision, 'DENY');
+});
+
+test('service protocol is part of the match, not just the port number', () => {
+  const snapshot = { rules: [{ name: 'tcp-only', action: 'allow', source: 'any', destination: 'any', protocol: 'any', service: 'tcp-443' }] };
+  const flow = { source: '10.0.0.1', destination: '10.0.0.2', protocol: 'udp', destinationPort: 443 };
+  assert.equal(evaluateNetworkPolicy(snapshot, flow).decision, 'DENY');
+});
+
+test('reachable CFAV probe attaches tested evidence to the corresponding consequence path', () => {
+  const model = normalizeCiscoAclExport({
+    device: 'cfav-fw',
+    acls: [{ name: 'web-in', entries: [{ line: 10, action: 'permit', source: 'any', destination: '10.0.0.9', service: '443' }] }]
+  });
+  const action = model.actions[0];
+  const rule = model.entities.find((entity) => entity.id === action.networkRuleId);
+  const result = recordNetworkProbe(model, {
+    probeId: 'reachability-01', observedAt: '2026-11-29T12:00:00Z', result: 'reachable',
+    matchedRuleId: rule.id, flow: { source: '198.51.100.4', destination: '10.0.0.9', protocol: 'tcp', destinationPort: 443 }
+  });
+  assert.equal(result.matchedActionId, action.id);
+  assert.ok(model.relationships.some((edge) => edge.from === action.id && edge.evidenceId === result.evidenceId && edge.evidenceStatus === 'tested'));
+});
