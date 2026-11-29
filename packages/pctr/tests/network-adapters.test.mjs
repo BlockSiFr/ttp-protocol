@@ -37,7 +37,7 @@ test('normalizes Palo Alto security rules including zone and application context
   assert.equal(model.metadata.vendor, 'paloalto');
   assert.equal(model.actions.length, 1);
   assert.deepEqual(model.actions[0].zones, { from: ['trust'], to: ['db'] });
-  assert.deepEqual(model.actions[0].application, ['postgres']);
+  assert.equal(model.actions[0].application, 'postgres');
   assert.equal(model.controls.length, 1);
   assert.equal(model.scope.declaredComplete, false);
 });
