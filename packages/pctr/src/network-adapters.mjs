@@ -42,7 +42,7 @@ function baseModel(vendor, device, sourceId, snapshot, capturedAt) {
   };
 }
 
-function addRule(model, { id, name, action, source, destination, protocol, service, zones, application, disabled, line }) {
+function addRule(model, { id, name, action, source, destination, protocol, service, zones, from, to, application, disabled, line }) {
   const ruleId = `network-rule:${model.metadata.vendor}:${slug(model.metadata.device)}:${slug(id || name)}`;
   const actionId = `network.acl.grant.${model.metadata.vendor}.${slug(model.metadata.device)}.${slug(id || name)}`;
   const evidenceId = model.metadata.evidenceId;
@@ -55,7 +55,7 @@ function addRule(model, { id, name, action, source, destination, protocol, servi
     id: ruleId, type: 'network_policy_rule', domain: 'network',
     label: str(name, id), vendor: model.metadata.vendor,
     action: normalizedAction, source, destination, protocol, service,
-    zones, application, disabled: !isActive, sourceLine: line ?? null
+    zones, from, to, application, disabled: !isActive, sourceLine: line ?? null
   });
 
   if (isAllow && isActive) {
