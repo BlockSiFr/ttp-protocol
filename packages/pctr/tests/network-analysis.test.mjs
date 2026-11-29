@@ -104,3 +104,37 @@ test('reachable CFAV probe attaches tested evidence to the corresponding consequ
   assert.equal(result.matchedActionId, action.id);
   assert.ok(model.relationships.some((edge) => edge.from === action.id && edge.evidenceId === result.evidenceId && edge.evidenceStatus === 'tested'));
 });
+
+
+test('Cisco ip protocol selector matches TCP and UDP packets', () => {
+  const snapshot = { acls: [{ name: 'IP-ACL', entries: [
+    { line: 1, action: 'permit', protocol: 'ip', source: 'any', destination: 'any', service: 'any' }
+  ] }] };
+  const result = evaluateNetworkPolicy(snapshot, {
+    source: '192.0.2.1', destination: '192.0.2.2', protocol: 'udp', destinationPort: 53
+  });
+  assert.equal(result.decision, 'ALLOW');
+});
+
+test('PAN-OS application-default and user/schedule conditions are explicitly indeterminate', () => {
+  const snapshot = { rules: [
+    { name: 'app-default', action: 'allow', source: 'any', destination: 'any', protocol: 'application-default', service: 'any' }
+  ] };
+  const result = evaluateNetworkPolicy(snapshot, {
+    source: '10.0.0.1', destination: '10.0.0.2', protocol: 'tcp', destinationPort: 443
+  });
+  assert.equal(result.decision, 'INDETERMINATE');
+  assert.equal(result.reason, 'UNSUPPORTED_VENDOR_POLICY_CONDITION');
+});
+
+test('Palo Alto adapter preserves zones and application constraints for evaluation', async () => {
+  const { normalizePaloAltoSecurityExport } = await import('../src/index.mjs');
+  const model = normalizePaloAltoSecurityExport({
+    device: 'pa-policy',
+    rules: [{ name: 'allow-db', action: 'allow', source: ['app-net'], destination: ['db-net'], from: ['trust'], to: ['db'], application: ['postgres'], protocol: 'tcp', service: ['tcp-5432'] }]
+  });
+  const action = model.actions[0];
+  assert.equal(action.from, 'trust');
+  assert.equal(action.to, 'db');
+  assert.equal(action.application, 'postgres');
+});
