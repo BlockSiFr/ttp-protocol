@@ -27,3 +27,5 @@ export * as store from './store.mjs';
 export * from './enterprise-closure.mjs';
 export * from './network-adapters.mjs';
 export * from './network-analysis.mjs';
+
+export * from './network-path-analysis.mjs';
