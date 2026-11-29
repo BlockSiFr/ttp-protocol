@@ -23,3 +23,5 @@ export * from './keys.mjs';
 export * from './protect.mjs';
 export { EVENTS, isCanonicalEvent } from './events.mjs';
 export * as store from './store.mjs';
+
+export * from './enterprise-closure.mjs';
