@@ -29,3 +29,5 @@ export * from './network-adapters.mjs';
 export * from './network-analysis.mjs';
 
 export * from './network-path-analysis.mjs';
+
+export * from './network-topology.mjs';
