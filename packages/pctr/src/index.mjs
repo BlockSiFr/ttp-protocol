@@ -31,3 +31,5 @@ export * from './network-analysis.mjs';
 export * from './network-path-analysis.mjs';
 
 export * from './network-topology.mjs';
+
+export * from './network-candidate-analysis.mjs';
