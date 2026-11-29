@@ -53,6 +53,7 @@ export function buildEnterpriseConsequenceGraph(model = {}) {
     const classification = classifyAction(action.id, action);
     nodes.set(action.id, { ...action, ...classification, type: 'action', declaredType: 'action' });
     const consequenceId = `consequence:inferred:${action.id}`;
+    if (nodes.has(consequenceId)) throw new Error(`Duplicate enterprise node id: ${consequenceId}`);
     nodes.set(consequenceId, {
       id: consequenceId, type: 'consequence', class: classification.consequence,
       severity: classification.severity, label: classification.label,
