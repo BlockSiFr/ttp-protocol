@@ -25,3 +25,4 @@ export { EVENTS, isCanonicalEvent } from './events.mjs';
 export * as store from './store.mjs';
 
 export * from './enterprise-closure.mjs';
+export * from './network-adapters.mjs';
