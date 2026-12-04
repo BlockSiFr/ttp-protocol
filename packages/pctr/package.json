@@ -5,7 +5,8 @@
   "type": "module",
   "license": "Apache-2.0",
   "bin": {
-    "pctr": "./bin/pctr.mjs"
+    "pctr": "./bin/pctr.mjs",
+    "pctr-continuity": "./bin/continuity.mjs"
   },
   "exports": {
     ".": "./src/index.mjs"

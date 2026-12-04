@@ -637,3 +637,7 @@ fails open.
   authentication before it leaves the machine.
 
 Apache-2.0.
+
+## Experimental cryptographic continuity
+
+Use `pctr-continuity pctr.json ACTION inventory.json crypto-policy.json` after installing a package version containing this extension, or invoke `node packages/pctr/bin/continuity.mjs` from source. The planner returns modeled routes only, never permission to execute. See [inventory contract](../../docs/cryptographic-continuity.md) and [hybrid inventory proof](../../docs/continuity-hybrid-proof.md). The hybrid proof requires a supported Node 24 runtime; basic planning does not. This feature is under qualification, not a production readiness claim.
