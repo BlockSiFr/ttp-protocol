@@ -15,6 +15,10 @@ TTP answers:
 
 TTP does not enforce actions by itself. It produces trust context and evaluation results that runtime systems such as RAP, Execution Exchange, API gateways, CI gates, and other authorized control surfaces can use before execution.
 
+## Independent proof and routing review
+
+The [proposed proof and routing review profile](docs/PROOF_ROUTING_REVIEW.md) defines candidate formal obligations, adversarial review cases and open interoperability questions. It is a review draft, not a replacement for existing normative formats or evidence of production conformance.
+
 ## Design Principles
 
 - **Narrow scope:** TTP expresses trust context; it is not a complete governance product.
